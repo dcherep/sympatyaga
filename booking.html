@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Запись - Симпатяга</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.rawgit.com/davidshimjs/qrcodejs/gh-pages/qrcode.min.js"></script>
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <a href="index.html" class="logo">Симпатяга</a>
+                <ul class="nav-links">
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="services.html">Услуги</a></li>
+                    <li><a href="masters.html">Мастера</a></li>
+                    <li><a href="booking.html">Запись</a></li>
+                    <li><a href="cabinet.html">Кабинет</a></li>
+                    <li id="masterScheduleLi" style="display:none"><a href="master-schedule.html">Мое расписание</a></li>
+                    <li id="adminLi" style="display:none"><a href="admin.html">Админ</a></li>
+                </ul>
+                <div class="auth-buttons" id="authButtons">
+                    <span id="userName"></span>
+                    <button onclick="logout()" id="logoutBtn" style="display:none" class="btn-outline">Выйти</button>
+                    <a href="login.html" id="loginBtn" class="btn-outline">Войти</a>
+                    <a href="register.html" id="registerBtn" class="btn-primary">Регистрация</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="container">
+            <div id="notClient" style="display:none; text-align:center; padding:50px; background:white; border-radius:20px;">
+                <h2>Доступ запрещен</h2>
+                <p>Только клиенты могут записываться онлайн</p>
+                <a href="login.html" class="btn-primary">Войти как клиент</a>
+                <a href="register.html" class="btn-secondary">Зарегистрироваться</a>
+            </div>
+            
+            <div id="bookingForm" style="display:block;">
+                <h1 class="section-title">Онлайн-запись</h1>
+                
+                <div class="booking-container">
+                    <div class="booking-steps">
+                        <div class="step active" data-step="1">1. Услуга</div>
+                        <div class="step" data-step="2">2. Мастер</div>
+                        <div class="step" data-step="3">3. Дата и время</div>
+                        <div class="step" data-step="4">4. Оплата</div>
+                    </div>
+
+                    <div id="step1" class="step-content active">
+                        <h3>Выберите услугу</h3>
+                        <div id="servicesList" class="services-list"></div>
+                    </div>
+
+                    <div id="step2" class="step-content">
+                        <h3>Выберите мастера</h3>
+                        <div id="mastersList" class="masters-list"></div>
+                    </div>
+
+                    <div id="step3" class="step-content">
+                        <h3>Выберите дату и время</h3>
+                        <div class="form-group">
+                            <label>Дата</label>
+                            <input type="date" id="datePicker">
+                        </div>
+                        <div id="timeSlots" class="time-slots"></div>
+                    </div>
+
+                    <div id="step4" class="step-content">
+                        <h3>Способ оплаты</h3>
+                        <div id="summary" class="summary-box"></div>
+                        
+                        <div class="payment-methods">
+                            <div class="payment-method selected" data-method="sbp">
+                                <strong>СБП</strong>
+                                <p>Оплата онлайн по QR-коду</p>
+                            </div>
+                            <div class="payment-method" data-method="card">
+                                <strong>Банковская карта</strong>
+                                <p>Оплата на ресепшене после записи</p>
+                            </div>
+                            <div class="payment-method" data-method="cash">
+                                <strong>Наличные</strong>
+                                <p>Оплата на ресепшене после записи</p>
+                            </div>
+                        </div>
+                        
+                        <div id="qrCodeContainer" style="text-align:center; margin:15px 0; display:none;">
+                            <div id="qrcode" style="width:200px; height:200px; margin:0 auto;"></div>
+                            <p style="margin-top:10px;">Отсканируйте QR-код для оплаты</p>
+                            <p><strong>Сумма: <span id="qrAmount">0</span> ₽</strong></p>
+                            <p style="color: #27ae60;">Оплата будет подтверждена автоматически</p>
+                        </div>
+                        
+                        <div id="receptionMessage" style="display:none; background:#f8f9fa; padding:15px; border-radius:12px; text-align:center; margin:15px 0;">
+                            <p>Вы выбрали оплату на ресепшене</p>
+                            <p>После записи приходите в салон для оплаты</p>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label>Комментарий</label>
+                            <textarea id="comment" rows="3"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="booking-nav">
+                        <button id="prevBtn" class="btn-secondary" disabled>Назад</button>
+                        <button id="nextBtn" class="btn-primary">Далее</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Салон красоты "Симпатяга" &copy; 2026</p>
+        </div>
+    </footer>
+
+    <script src="data.js"></script>
+    <script>
+        let selectedService = null;
+        let selectedMaster = null;
+        let selectedDateTime = null;
+        let selectedPaymentMethod = 'sbp';
+        let currentStep = 1;
+        let qrcode = null;
+        
+        function updateAuthButtons() {
+            const userNameSpan = document.getElementById('userName');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const loginBtn = document.getElementById('loginBtn');
+            const registerBtn = document.getElementById('registerBtn');
+            const adminLi = document.getElementById('adminLi');
+            const masterScheduleLi = document.getElementById('masterScheduleLi');
+            
+            if (currentUser) {
+                userNameSpan.textContent = currentUser.full_name;
+                userNameSpan.style.display = 'inline';
+                logoutBtn.style.display = 'inline-block';
+                loginBtn.style.display = 'none';
+                registerBtn.style.display = 'none';
+                
+                if (currentUser.role === 'admin') {
+                    adminLi.style.display = 'list-item';
+                } else {
+                    adminLi.style.display = 'none';
+                }
+                
+                if (currentUser.role === 'master') {
+                    masterScheduleLi.style.display = 'list-item';
+                } else {
+                    masterScheduleLi.style.display = 'none';
+                }
+            } else {
+                userNameSpan.style.display = 'none';
+                logoutBtn.style.display = 'none';
+                loginBtn.style.display = 'inline-block';
+                registerBtn.style.display = 'inline-block';
+                adminLi.style.display = 'none';
+                masterScheduleLi.style.display = 'none';
+            }
+        }
+        
+        function checkClientAccess() {
+            if (!currentUser || currentUser.role !== 'client') {
+                document.getElementById('notClient').style.display = 'block';
+                document.getElementById('bookingForm').style.display = 'none';
+                return false;
+            }
+            document.getElementById('notClient').style.display = 'none';
+            document.getElementById('bookingForm').style.display = 'block';
+            return true;
+        }
+        
+        function loadServices() {
+            const container = document.getElementById('servicesList');
+            const services = localData.services.filter(s => s.is_active);
+            container.innerHTML = services.map(service => `
+                <div class="service-item" data-id="${service.id}">
+                    <div class="service-info">
+                        <h3>${service.name}</h3>
+                        <p>${service.description}</p>
+                        <div class="service-meta">
+                            <span class="price">${service.price} ₽</span>
+                            <span>${service.duration} мин</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.querySelectorAll('#servicesList .service-item').forEach(card => {
+                card.addEventListener('click', () => {
+                    document.querySelectorAll('#servicesList .service-item').forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                    const id = parseInt(card.dataset.id);
+                    selectedService = localData.services.find(s => s.id === id);
+                    document.getElementById('nextBtn').disabled = false;
+                });
+            });
+        }
+        
+        function loadMasters() {
+            const container = document.getElementById('mastersList');
+            if (!selectedService) {
+                container.innerHTML = '<p>Сначала выберите услугу</p>';
+                return;
+            }
+            
+            const masters = getAvailableMasters(selectedService.id);
+            if (masters.length === 0) {
+                container.innerHTML = '<p>Нет мастеров, оказывающих эту услугу</p>';
+                return;
+            }
+            
+            container.innerHTML = masters.map(master => `
+                <div class="master-item" data-id="${master.id}">
+                    <div class="master-photo-small">
+                        <img src="${master.photo}" style="width:60px; height:60px; border-radius:50%; object-fit:cover;">
+                    </div>
+                    <div class="master-info">
+                        <h3>${master.full_name}</h3>
+                        <p>${master.specialization}</p>
+                        <div class="master-stats">
+                            <span>Опыт: ${master.experience || 5} лет</span>
+                            <span>⭐ ${getMasterRating(master.id)}</span>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.querySelectorAll('#mastersList .master-item').forEach(card => {
+                card.addEventListener('click', () => {
+                    document.querySelectorAll('#mastersList .master-item').forEach(c => c.classList.remove('selected'));
+                    card.classList.add('selected');
+                    const id = parseInt(card.dataset.id);
+                    selectedMaster = localData.masters.find(m => m.id === id);
+                    document.getElementById('nextBtn').disabled = false;
+                });
+            });
+        }
+        
+        function loadTimeSlots() {
+            const date = document.getElementById('datePicker').value;
+            if (!date || !selectedMaster || !selectedService) return;
+    
+            const slots = getAvailableSlots(selectedMaster.id, selectedService.id, date);
+            const container = document.getElementById('timeSlots');
+    
+            if (slots.length === 0) {
+                container.innerHTML = '<p>Нет свободных слотов (дата в прошлом или все заняты)</p>';
+                return;
+            }
+  
+            container.innerHTML = slots.map(slot => `
+                <button class="time-slot ${slot.isBooked ? 'disabled' : ''}" data-datetime="${slot.datetime}" ${slot.isBooked ? 'disabled' : ''}>
+                    ${slot.time}
+                </button>
+            `).join('');
+            
+            document.querySelectorAll('.time-slot:not(.disabled)').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.time-slot').forEach(b => b.classList.remove('selected'));
+                    btn.classList.add('selected');
+                    selectedDateTime = btn.dataset.datetime;
+                    document.getElementById('nextBtn').disabled = false;
+                });
+            });
+        }
+        
+        function updateSummary() {
+            const summary = document.getElementById('summary');
+            summary.innerHTML = `
+                <p><strong>Услуга:</strong> ${selectedService.name}</p>
+                <p><strong>Стоимость:</strong> ${selectedService.price} ₽</p>
+                <p><strong>Мастер:</strong> ${selectedMaster.full_name}</p>
+                <p><strong>Дата и время:</strong> ${new Date(selectedDateTime).toLocaleString()}</p>
+                <p><strong>Способ оплаты:</strong> ${selectedPaymentMethod === 'sbp' ? 'СБП (онлайн)' : (selectedPaymentMethod === 'card' ? 'Банковская карта (на ресепшене)' : 'Наличные (на ресепшене)')}</p>
+                <p><strong>Итого:</strong> ${selectedService.price} ₽</p>
+            `;
+            
+            const qrContainer = document.getElementById('qrCodeContainer');
+            const receptionMsg = document.getElementById('receptionMessage');
+            
+            if (selectedPaymentMethod === 'sbp') {
+                qrContainer.style.display = 'block';
+                receptionMsg.style.display = 'none';
+                document.getElementById('qrAmount').textContent = selectedService.price;
+                
+                const randomId = Math.random().toString(36).substring(2, 10).toUpperCase();
+                const qrData = `https://qr.sbp.ru/?amount=${selectedService.price}&id=${randomId}&recipient=Симпатяга`;
+                
+                setTimeout(() => {
+                    if (qrcode) {
+                        qrcode.clear();
+                    }
+                    document.getElementById('qrcode').innerHTML = '';
+                    qrcode = new QRCode(document.getElementById('qrcode'), {
+                        text: qrData,
+                        width: 200,
+                        height: 200,
+                        colorDark: '#000000',
+                        colorLight: '#ffffff',
+                        correctLevel: QRCode.CorrectLevel.H
+                    });
+                }, 100);
+            } else {
+                qrContainer.style.display = 'none';
+                receptionMsg.style.display = 'block';
+            }
+        }
+        function validatePhone(phone) {
+            // Удаляем все символы, кроме цифр
+            const cleaned = phone.replace(/\D/g, '');
+            // Проверяем, что длина от 10 до 12 цифр
+            return cleaned.length >= 10 && cleaned.length <= 12;
+        }
+
+        function submitBooking() {
+            if (!currentUser) {
+            alert('Для записи необходимо войти');
+            window.location.href = 'login.html';
+            return;
+        }
+    
+        const name = document.getElementById('clientName').value.trim();
+        const phone = document.getElementById('clientPhone').value.trim();
+    
+        if (!name) {
+            alert('Введите имя');
+            return;
+        }
+    
+        if (!validatePhone(phone)) {
+            alert('Введите корректный номер телефона (10-12 цифр)');
+            return;
+        }            
+            // Для СБП оплата считается подтвержденной автоматически
+            const paymentConfirmed = (selectedPaymentMethod === 'sbp');
+            
+            const appointment = createAppointment({
+                client_id: currentUser.id,
+                master_id: selectedMaster.id,
+                service_id: selectedService.id,
+                date_time: selectedDateTime,
+                comment: document.getElementById('comment').value,
+                payment_method: selectedPaymentMethod,
+                payment_confirmed: paymentConfirmed
+            });
+            
+            alert('Запись успешно создана!');
+            window.location.href = 'cabinet.html';
+        }
+        
+        function showStep(step) {
+            currentStep = step;
+            document.getElementById('step1').style.display = step === 1 ? 'block' : 'none';
+            document.getElementById('step2').style.display = step === 2 ? 'block' : 'none';
+            document.getElementById('step3').style.display = step === 3 ? 'block' : 'none';
+            document.getElementById('step4').style.display = step === 4 ? 'block' : 'none';
+            
+            document.querySelectorAll('.step').forEach((s, i) => {
+                if (i + 1 === step) s.classList.add('active');
+                else s.classList.remove('active');
+            });
+            
+            document.getElementById('prevBtn').disabled = step === 1;
+            
+            const nextBtn = document.getElementById('nextBtn');
+            if (step === 4) {
+                nextBtn.textContent = 'Записаться';
+            } else {
+                nextBtn.textContent = 'Далее';
+            }
+            
+            if (step === 2) loadMasters();
+            if (step === 4) updateSummary();
+        }
+        
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            if (currentStep === 1 && !selectedService) {
+                alert('Выберите услугу');
+                return;
+            }
+            if (currentStep === 2 && !selectedMaster) {
+                alert('Выберите мастера');
+                return;
+            }
+            if (currentStep === 3 && !selectedDateTime) {
+                alert('Выберите время');
+                return;
+            }
+            if (currentStep === 4) {
+                submitBooking();
+            } else {
+                showStep(currentStep + 1);
+            }
+        });
+        
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            if (currentStep > 1) showStep(currentStep - 1);
+        });
+        
+        document.getElementById('datePicker').addEventListener('change', loadTimeSlots);
+        
+        document.querySelectorAll('.payment-method').forEach(method => {
+            method.addEventListener('click', () => {
+                document.querySelectorAll('.payment-method').forEach(m => m.classList.remove('selected'));
+                method.classList.add('selected');
+                selectedPaymentMethod = method.dataset.method;
+                updateSummary();
+            });
+        });
+        
+        const urlParams = new URLSearchParams(window.location.search);
+        const serviceId = urlParams.get('service');
+        const masterId = urlParams.get('master');
+        
+        if (serviceId) {
+            selectedService = localData.services.find(s => s.id == serviceId);
+        }
+        
+        updateAuthButtons();
+        if (checkClientAccess()) {
+            loadServices();
+            showStep(1);
+        }
+    </script>
+</body>
+</html>

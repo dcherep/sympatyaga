@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход - Симпатяга</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <a href="index.html" class="logo">Симпатяга</a>
+                <ul class="nav-links">
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="services.html">Услуги</a></li>
+                    <li><a href="masters.html">Мастера</a></li>
+                    <li><a href="booking.html">Запись</a></li>
+                    <li><a href="cabinet.html">Кабинет</a></li>
+                </ul>
+                <div class="auth-buttons">
+                    <a href="login.html" class="btn-primary">Войти</a>
+                    <a href="register.html" class="btn-outline">Регистрация</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="auth-container">
+                <h1>Вход</h1>
+                <div id="errorMsg" class="error" style="display:none; color:red; margin-bottom:15px;"></div>
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label>Имя пользователя или Email</label>
+                        <input type="text" id="username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Пароль</label>
+                        <input type="password" id="password" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Войти</button>
+                </form>
+                <p style="text-align:center; margin-top:15px;">Нет аккаунта? <a href="register.html">Зарегистрироваться</a></p>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Салон красоты "Симпатяга" &copy; 2026</p>
+        </div>
+    </footer>
+
+    <script src="data.js"></script>
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (login(username, password)) {
+                window.location.href = 'cabinet.html';
+            } else {
+                document.getElementById('errorMsg').textContent = 'Неверный логин или пароль';
+                document.getElementById('errorMsg').style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

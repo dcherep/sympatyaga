@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Админ-панель - Симпатяга</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <a href="index.html" class="logo">Симпатяга</a>
+                <ul class="nav-links">
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="services.html">Услуги</a></li>
+                    <li><a href="masters.html">Мастера</a></li>
+                    <li><a href="booking.html">Запись</a></li>
+                    <li><a href="cabinet.html">Кабинет</a></li>
+                    <li id="masterScheduleLi" style="display:none"><a href="master-schedule.html">Мое расписание</a></li>
+                    <li id="adminLi" style="display:none"><a href="admin.html">Админ</a></li>
+                </ul>
+                <div class="auth-buttons" id="authButtons">
+                    <span id="userName"></span>
+                    <button onclick="logout()" id="logoutBtn" style="display:none" class="btn-outline">Выйти</button>
+                    <a href="login.html" id="loginBtn" class="btn-outline">Войти</a>
+                    <a href="register.html" id="registerBtn" class="btn-primary">Регистрация</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="container">
+            <h1 class="section-title">Админ-панель</h1>
+            
+            <div id="unauthorized" style="display:none; text-align:center; padding:50px; background:white; border-radius:20px;">
+                <h2>Доступ запрещен</h2>
+                <p>Только администраторы имеют доступ к этой странице</p>
+                <a href="index.html" class="btn-primary">На главную</a>
+            </div>
+            
+            <div id="authorized" style="display:none;">
+                <div class="admin-tabs">
+                    <button class="admin-tab-btn active" data-tab="appointments">Записи</button>
+                    <button class="admin-tab-btn" data-tab="services">Услуги</button>
+                    <button class="admin-tab-btn" data-tab="masters">Мастера</button>
+                    <button class="admin-tab-btn" data-tab="users">Пользователи</button>
+                    <button class="admin-tab-btn" data-tab="reviews">Отзывы</button>
+                    <button class="admin-tab-btn" data-tab="stats">Статистика</button>
+                </div>
+                
+                <div id="appointmentsTab" class="admin-tab active">
+                    <h2>Все записи</h2>
+                    <div class="filters">
+                        <input type="date" id="filterDate" placeholder="Фильтр по дате">
+                        <select id="filterStatus">
+                            <option value="">Все статусы</option>
+                            <option value="1">Ожидание</option>
+                            <option value="2">Подтверждена</option>
+                            <option value="3">Завершена</option>
+                            <option value="4">Отменена</option>
+                        </select>
+                    </div>
+                    <div id="appointmentsList"></div>
+                </div>
+                
+                <div id="servicesTab" class="admin-tab">
+                    <h2>Управление услугами</h2>
+                    <div id="servicesList"></div>
+                </div>
+                
+                <div id="mastersTab" class="admin-tab">
+                    <h2>Управление мастерами</h2>
+                    <div id="mastersList"></div>
+                </div>
+                
+                <div id="usersTab" class="admin-tab">
+                    <h2>Пользователи</h2>
+                    <div id="usersList"></div>
+                </div>
+                
+                <div id="reviewsTab" class="admin-tab">
+                    <h2>Отзывы</h2>
+                    <div id="reviewsList"></div>
+                </div>
+                
+                <div id="statsTab" class="admin-tab">
+                    <h2>Статистика</h2>
+                    <div class="stats-grid" id="statsGrid"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Салон красоты "Симпатяга" &copy; 2026</p>
+        </div>
+    </footer>
+
+    <script src="data.js"></script>
+    <script>
+        function updateAuthButtons() {
+            const userNameSpan = document.getElementById('userName');
+            const logoutBtn = document.getElementById('logoutBtn');
+            const loginBtn = document.getElementById('loginBtn');
+            const registerBtn = document.getElementById('registerBtn');
+            const adminLi = document.getElementById('adminLi');
+            const masterScheduleLi = document.getElementById('masterScheduleLi');
+            
+            if (currentUser) {
+                userNameSpan.textContent = currentUser.full_name;
+                userNameSpan.style.display = 'inline';
+                logoutBtn.style.display = 'inline-block';
+                loginBtn.style.display = 'none';
+                registerBtn.style.display = 'none';
+                
+                if (currentUser.role === 'admin') {
+                    adminLi.style.display = 'list-item';
+                } else {
+                    adminLi.style.display = 'none';
+                }
+                
+                if (currentUser.role === 'master') {
+                    masterScheduleLi.style.display = 'list-item';
+                } else {
+                    masterScheduleLi.style.display = 'none';
+                }
+            } else {
+                userNameSpan.style.display = 'none';
+                logoutBtn.style.display = 'none';
+                loginBtn.style.display = 'inline-block';
+                registerBtn.style.display = 'inline-block';
+                adminLi.style.display = 'none';
+                masterScheduleLi.style.display = 'none';
+            }
+        }
+        
+        function checkAdminAccess() {
+            if (!currentUser || currentUser.role !== 'admin') {
+                document.getElementById('unauthorized').style.display = 'block';
+                document.getElementById('authorized').style.display = 'none';
+                return false;
+            }
+            document.getElementById('unauthorized').style.display = 'none';
+            document.getElementById('authorized').style.display = 'block';
+            return true;
+        }
+        
+        function loadAppointments() {
+            const appointments = getAllAppointments();
+            const container = document.getElementById('appointmentsList');
+            
+            if (appointments.length === 0) {
+                container.innerHTML = '<p>Нет записей</p>';
+                return;
+            }
+            
+            container.innerHTML = appointments.map(app => {
+                const status = localData.statuses.find(s => s.id === app.status_id);
+                return `
+                    <div class="admin-card" data-date="${app.date_time.split('T')[0]}" data-status="${app.status_id}">
+                        <div class="admin-card-info">
+                            <strong>${app.client?.full_name || 'Клиент'}</strong>
+                            <span>${app.service?.name || 'Услуга'}</span>
+                            <span>${new Date(app.date_time).toLocaleString()}</span>
+                            <span>Мастер: ${app.master?.full_name || 'Мастер'}</span>
+                            <span>Оплата: ${app.payment_method === 'sbp' ? 'СБП' : (app.payment_method === 'card' ? 'Карта' : 'Наличные')}</span>
+                            <span>Статус: 
+                                <select class="status-select" data-id="${app.id}">
+                                    <option value="1" ${app.status_id === 1 ? 'selected' : ''}>Ожидание</option>
+                                    <option value="2" ${app.status_id === 2 ? 'selected' : ''}>Подтверждена</option>
+                                    <option value="3" ${app.status_id === 3 ? 'selected' : ''}>Завершена</option>
+                                    <option value="4" ${app.status_id === 4 ? 'selected' : ''}>Отменена</option>
+                                </select>
+                            </span>
+                        </div>
+                        <div class="admin-card-actions">
+                            <button class="delete-appointment" data-id="${app.id}" class="btn-danger">Удалить</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+            document.querySelectorAll('.status-select').forEach(select => {
+                select.addEventListener('change', function() {
+                    const id = parseInt(this.dataset.id);
+                    const statusId = parseInt(this.value);
+                    updateAppointmentStatus(id, statusId);
+                    loadAppointments();
+                    loadStats();
+                });
+            });
+            
+            document.querySelectorAll('.delete-appointment').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (confirm('Удалить запись?')) {
+                        const id = parseInt(this.dataset.id);
+                        deleteAppointment(id);
+                        loadAppointments();
+                        loadStats();
+                    }
+                });
+            });
+        }
+        
+        function filterAppointments() {
+            const dateFilter = document.getElementById('filterDate').value;
+            const statusFilter = document.getElementById('filterStatus').value;
+            document.querySelectorAll('#appointmentsList .admin-card').forEach(card => {
+                const cardDate = card.dataset.date;
+                const cardStatus = card.dataset.status;
+                let show = true;
+                if (dateFilter && cardDate !== dateFilter) show = false;
+                if (statusFilter && cardStatus !== statusFilter) show = false;
+                card.style.display = show ? 'flex' : 'none';
+            });
+        }
+        
+        function loadServices() {
+            const services = getAllServices();
+            const container = document.getElementById('servicesList');
+            container.innerHTML = services.map(service => `
+                <div class="admin-card">
+                    <div class="admin-card-info">
+                        <strong>${service.name}</strong>
+                        <span>${service.price} ₽</span>
+                        <span>${service.duration} мин</span>
+                        <span>${service.is_active ? 'Активна' : 'Неактивна'}</span>
+                    </div>
+                    <div class="admin-card-actions">
+                        <button class="toggle-service" data-id="${service.id}" class="btn-secondary">
+                            ${service.is_active ? 'Деактивировать' : 'Активировать'}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.querySelectorAll('.toggle-service').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.dataset.id);
+                    toggleService(id);
+                    loadServices();
+                    loadStats();
+                });
+            });
+        }
+        
+        function loadMasters() {
+            const masters = getAllMasters();
+            const container = document.getElementById('mastersList');
+            container.innerHTML = masters.map(master => `
+                <div class="admin-card">
+                    <div class="admin-card-info">
+                        <strong>${master.full_name}</strong>
+                        <span>${master.specialization}</span>
+                        <span>${master.is_working ? 'Работает' : 'Не работает'}</span>
+                    </div>
+                    <div class="admin-card-actions">
+                        <button class="toggle-master" data-id="${master.id}" class="btn-secondary">
+                            ${master.is_working ? 'Деактивировать' : 'Активировать'}
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.querySelectorAll('.toggle-master').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.dataset.id);
+                    toggleMasterStatus(id);
+                    loadMasters();
+                    loadStats();
+                });
+            });
+        }
+        
+        function loadUsers() {
+            const users = getAllUsers();
+            const container = document.getElementById('usersList');
+            container.innerHTML = users.map(user => `
+                <div class="admin-card">
+                    <div class="admin-card-info">
+                        <strong>${user.full_name}</strong>
+                        <span>${user.email}</span>
+                        <span>${user.phone || 'телефон не указан'}</span>
+                    </div>
+                    <div class="admin-card-actions">
+                        <button class="delete-user" data-id="${user.id}" class="btn-danger">Удалить</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.querySelectorAll('.delete-user').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (confirm('Удалить пользователя?')) {
+                        const id = parseInt(this.dataset.id);
+                        deleteUser(id);
+                        loadUsers();
+                        loadStats();
+                    }
+                });
+            });
+        }
+        
+        function loadReviews() {
+            const reviews = getAllReviews();
+            const container = document.getElementById('reviewsList');
+            
+            if (reviews.length === 0) {
+                container.innerHTML = '<p>Нет отзывов</p>';
+                return;
+            }
+            
+            container.innerHTML = reviews.map(review => `
+                <div class="review-card" style="background:white; padding:15px; margin-bottom:15px; border-radius:12px;">
+                    <div class="review-header">
+                        <strong>${review.client?.full_name || 'Клиент'}</strong>
+                        <span class="review-rating">${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}</span>
+                        <span>${new Date(review.created_at).toLocaleDateString()}</span>
+                    </div>
+                    <div class="review-content">
+                        <p><strong>Услуга:</strong> ${review.service?.name || 'Неизвестно'}</p>
+                        <p><strong>Мастер:</strong> ${review.master?.full_name || 'Неизвестно'}</p>
+                        <p><strong>Отзыв:</strong> ${review.comment}</p>
+                        ${review.admin_response ? `<p><strong>Ответ администратора:</strong> ${review.admin_response}</p>` : ''}
+                    </div>
+                    <div class="review-actions" style="margin-top:10px;">
+                        <textarea id="response-${review.id}" placeholder="Ответ администратора..." rows="2" style="width:100%; margin-bottom:10px; padding:8px;">${review.admin_response || ''}</textarea>
+                        <button class="respond-review" data-id="${review.id}" class="btn-secondary">Ответить</button>
+                        <button class="delete-review" data-id="${review.id}" class="btn-danger">Удалить отзыв</button>
+                    </div>
+                </div>
+            `).join('');
+            
+            document.querySelectorAll('.respond-review').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const id = parseInt(this.dataset.id);
+                    const response = document.getElementById(`response-${id}`).value;
+                    updateReview(id, response);
+                    loadReviews();
+                });
+            });
+            
+            document.querySelectorAll('.delete-review').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    if (confirm('Удалить отзыв?')) {
+                        const id = parseInt(this.dataset.id);
+                        deleteReview(id);
+                        loadReviews();
+                        loadStats();
+                    }
+                });
+            });
+        }
+        
+        function loadStats() {
+            const appointments = getAllAppointments();
+            const users = getAllUsers();
+            const masters = getAllMasters();
+            const services = getAllServices();
+            const reviews = getAllReviews();
+            
+            const totalAppointments = appointments.length;
+            const totalRevenue = appointments.filter(a => a.status_id === 3).reduce((sum, a) => sum + (a.service?.price || 0), 0);
+            const completedAppointments = appointments.filter(a => a.status_id === 3).length;
+            const totalClients = users.length;
+            const activeMasters = masters.filter(m => m.is_working).length;
+            const activeServices = services.filter(s => s.is_active).length;
+            
+            const statsGrid = document.getElementById('statsGrid');
+            statsGrid.innerHTML = `
+                <div class="stat-card"><div class="stat-value">${totalAppointments}</div><div class="stat-label">Всего записей</div></div>
+                <div class="stat-card"><div class="stat-value">${totalRevenue} ₽</div><div class="stat-label">Общая выручка</div></div>
+                <div class="stat-card"><div class="stat-value">${completedAppointments}</div><div class="stat-label">Завершенных</div></div>
+                <div class="stat-card"><div class="stat-value">${totalClients}</div><div class="stat-label">Клиентов</div></div>
+                <div class="stat-card"><div class="stat-value">${activeMasters}</div><div class="stat-label">Активных мастеров</div></div>
+                <div class="stat-card"><div class="stat-value">${activeServices}</div><div class="stat-label">Активных услуг</div></div>
+                <div class="stat-card"><div class="stat-value">${reviews.length}</div><div class="stat-label">Отзывов</div></div>
+            `;
+        }
+        
+        document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const tab = this.dataset.tab;
+                document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                document.getElementById(tab + 'Tab').classList.add('active');
+            });
+        });
+        
+        document.getElementById('filterDate').addEventListener('change', filterAppointments);
+        document.getElementById('filterStatus').addEventListener('change', filterAppointments);
+        
+        updateAuthButtons();
+        if (checkAdminAccess()) {
+            loadAppointments();
+            loadServices();
+            loadMasters();
+            loadUsers();
+            loadReviews();
+            loadStats();
+        }
+    </script>
+</body>
+</html>

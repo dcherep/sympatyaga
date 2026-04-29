@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация - Симпатяга</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <nav class="navbar">
+            <div class="container">
+                <a href="index.html" class="logo">Симпатяга</a>
+                <ul class="nav-links">
+                    <li><a href="index.html">Главная</a></li>
+                    <li><a href="services.html">Услуги</a></li>
+                    <li><a href="masters.html">Мастера</a></li>
+                    <li><a href="booking.html">Запись</a></li>
+                    <li><a href="cabinet.html">Кабинет</a></li>
+                </ul>
+                <div class="auth-buttons">
+                    <a href="login.html" class="btn-outline">Войти</a>
+                    <a href="register.html" class="btn-primary">Регистрация</a>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        <div class="container">
+            <div class="auth-container">
+                <h1>Регистрация</h1>
+                <div id="errorMsg" class="error" style="display:none; color:red; margin-bottom:15px;"></div>
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label>Имя пользователя</label>
+                        <input type="text" id="username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Полное имя</label>
+                        <input type="text" id="fullName" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Телефон</label>
+                        <input type="tel" id="phone">
+                    </div>
+                    <div class="form-group">
+                        <label>Пароль</label>
+                        <input type="password" id="password" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Подтверждение пароля</label>
+                        <input type="password" id="password2" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Зарегистрироваться</button>
+                </form>
+                <p style="text-align:center; margin-top:15px;">Уже есть аккаунт? <a href="login.html">Войти</a></p>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>Салон красоты "Симпатяга" &copy; 2026</p>
+        </div>
+    </footer>
+
+    <script src="data.js"></script>
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const password = document.getElementById('password').value;
+            const password2 = document.getElementById('password2').value;
+            
+            if (password !== password2) {
+                document.getElementById('errorMsg').textContent = 'Пароли не совпадают';
+                document.getElementById('errorMsg').style.display = 'block';
+                return;
+            }
+            
+            const existingUser = localData.users.find(u => u.username === document.getElementById('username').value);
+            if (existingUser) {
+                document.getElementById('errorMsg').textContent = 'Имя пользователя уже существует';
+                document.getElementById('errorMsg').style.display = 'block';
+                return;
+            }
+            
+            const userData = {
+                username: document.getElementById('username').value,
+                password: password,
+                full_name: document.getElementById('fullName').value,
+                email: document.getElementById('email').value,
+                phone: document.getElementById('phone').value
+            };
+            
+            if (register(userData)) {
+                window.location.href = 'cabinet.html';
+            }
+        });
+    </script>
+</body>
+</html>
